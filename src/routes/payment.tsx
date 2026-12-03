@@ -85,6 +85,7 @@ function PaymentPage() {
       },
       notes: `Payment method: ${method}; consultation mode: ${draft.customer!.consultation_mode}; coupon: ${draft.coupon || "none"}`,
       payment_status: "pending" as const,
+      whatsappOptIn: Boolean(draft.customer!.whatsappOptIn),
       order_status: "pending" as const,
     };
 

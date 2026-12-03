@@ -19,6 +19,7 @@ export type CheckoutDraft = {
     state: string;
     pincode: string;
     consultation_mode: "Online" | "Offline";
+    whatsappOptIn?: boolean;
   };
 };
 

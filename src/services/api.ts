@@ -144,6 +144,7 @@ export type ContactPayload = {
   phone: string;
   email?: string;
   message: string;
+  whatsappOptIn?: boolean;
 };
 
 export type AppointmentPayload = {
@@ -172,6 +173,7 @@ export type AppointmentPayload = {
   notes?: string;
   customerId?: string;
   leadId?: string;
+  whatsappOptIn?: boolean;
 };
 
 export type RazorpayOrderInfo = {
@@ -230,6 +232,7 @@ export type OrderPayload = {
     country: string;
   };
   notes?: string;
+  whatsappOptIn?: boolean;
   order_status: "pending" | "processing";
   payment_status: "pending" | "completed";
 };

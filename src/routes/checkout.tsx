@@ -8,6 +8,7 @@ import { Section } from "@/components/site/Section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useProductBySlug, useProducts } from "@/hooks/useProducts";
@@ -36,6 +37,7 @@ const customerSchema = z.object({
   state: z.string().trim().min(2).max(100),
   pincode: z.string().trim().regex(/^[0-9]{4,10}$/, "Enter a valid pincode"),
   consultation_mode: z.enum(["Online", "Offline"]),
+  whatsappOptIn: z.boolean().optional(),
 });
 type CustomerForm = z.infer<typeof customerSchema>;
 
@@ -82,6 +84,7 @@ function CheckoutPage() {
     defaultValues: draft?.customer || {
       name: "", phone: "", email: "", address_line: "", city: "", state: "", pincode: "",
       consultation_mode: "Online",
+      whatsappOptIn: false,
     },
   });
 
@@ -310,6 +313,17 @@ function CheckoutPage() {
                     </RadioGroup>
                   </FormControl>
                   <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="whatsappOptIn" render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-2.5 space-y-0 pt-1">
+                  <FormControl>
+                    <Checkbox checked={Boolean(field.value)} onCheckedChange={(v) => field.onChange(Boolean(v))} />
+                  </FormControl>
+                  <FormLabel className="text-xs font-normal text-muted-foreground leading-relaxed cursor-pointer">
+                    I consent to receive order &amp; payment updates on WhatsApp from MD&apos;s Homoeopathy Clinic. (Reply STOP anytime to opt out.)
+                  </FormLabel>
                 </FormItem>
               )} />
 

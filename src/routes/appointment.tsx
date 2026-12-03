@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   CheckCircle2, ChevronLeft, ChevronRight, Scissors, Flower2,
   Activity, Sparkles, Video, Building2, ShieldCheck, MessageCircle,
@@ -72,6 +73,7 @@ const bookingSchema = z
     slot: z.string().min(1, "Please select a time slot"),
     slotId: z.string().min(1, "Please select a time slot"),
     paymentMethod: z.enum(["online", "offline"]),
+    whatsappOptIn: z.boolean().optional(),
   })
   .refine(
     (val) => {
@@ -251,6 +253,7 @@ function AppointmentPage() {
     slot: string;
     slotId: string;
     paymentMethod: "online" | "offline";
+    whatsappOptIn: boolean;
   }>({
     problem: "",
     customConcern: "",
@@ -267,6 +270,7 @@ function AppointmentPage() {
     slot: "",
     slotId: "",
     paymentMethod: "online",
+    whatsappOptIn: false,
   });
 
   const [confirmedBooking, setConfirmedBooking] = useState<AppointmentBookingResponse | null>(null);
@@ -467,6 +471,7 @@ function AppointmentPage() {
         consultation_type: consultationType,
         paymentMethod: parsed.data.paymentMethod,
         amount: pricing.totalAmount,
+        whatsappOptIn: Boolean(parsed.data.whatsappOptIn),
         notes: pricing.bookingType === "ONLINE"
           ? `Online Appointment | Plan: ${pricing.planName} (${formatINR(pricing.baseAmount)}) | Delivery: Included | Address: ${parsed.data.address || "-"}, ${parsed.data.city} - ${parsed.data.pincode || "-"}`
           : `Offline Appointment (${formatINR(pricing.baseAmount)}) | City: ${parsed.data.city}`,
@@ -845,6 +850,7 @@ function AppointmentPage() {
                           slot: "",
                           slotId: "",
                           paymentMethod: "online",
+                          whatsappOptIn: false,
                         });
                       }}
                     >
@@ -1269,6 +1275,19 @@ function AppointmentPage() {
                             placeholder="e.g. Mathura, Agra"
                           />
                         )}
+
+                        <label className="flex items-start gap-2.5 pt-2 text-xs text-muted-foreground cursor-pointer select-none">
+                          <Checkbox
+                            checked={data.whatsappOptIn}
+                            onCheckedChange={(checked) =>
+                              setData((d) => ({ ...d, whatsappOptIn: Boolean(checked) }))
+                            }
+                            className="mt-0.5"
+                          />
+                          <span>
+                            I consent to receive appointment confirmation, reminders, and status updates on WhatsApp from MD&apos;s Homoeopathy Clinic. (Reply STOP anytime to opt out.)
+                          </span>
+                        </label>
                       </div>
                     </div>
                   )}

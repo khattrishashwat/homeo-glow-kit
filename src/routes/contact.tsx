@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Section } from "@/components/site/Section";
 import heroBg from "@/assets/hero-clinic-bg.jpg";
 import { Phone, Mail, MapPin, Clock, MessageCircle, Send, Loader2 } from "lucide-react";
@@ -68,13 +69,14 @@ const contactSchema = z.object({
     .optional()
     .or(z.literal("")),
   message: z.string().trim().min(5, "Message is too short (min 5 characters)").max(1000),
+  whatsappOptIn: z.boolean().optional(),
 });
 
 function ContactPage() {
-  const [form, setForm] = useState({ name: "", phone: "", email: "", message: "" });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", message: "", whatsappOptIn: false });
   const [submitting, setSubmitting] = useState(false);
   const { data: settings } = useSettings();
-  const upd = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const upd = (k: "name" | "phone" | "email" | "message", v: string) => setForm((f) => ({ ...f, [k]: v }));
   const phone = settings?.phone || "+91 7668610031";
   const email = settings?.email || "mdshomoeopathy13@gmail.com";
   const address = settings?.address || "1262/3A, Deeg Gali, Shahganj Darwaza, Mathura, Uttar Pradesh - 281001, India";
@@ -96,7 +98,7 @@ function ContactPage() {
         console.warn("Could not open WhatsApp popup:", err);
       }
       toast.success("Message submitted successfully! Opening WhatsApp for quick follow-up.");
-      setForm({ name: "", phone: "", email: "", message: "" });
+      setForm({ name: "", phone: "", email: "", message: "", whatsappOptIn: false });
     } catch (error: any) {
       console.error(error);
       toast.error(error?.message || "Could not submit your message. Please try WhatsApp or phone.");
@@ -219,6 +221,16 @@ function ContactPage() {
                   maxLength={1000}
                 />
               </div>
+              <label className="flex items-start gap-2.5 text-xs text-muted-foreground cursor-pointer select-none">
+                <Checkbox
+                  checked={form.whatsappOptIn}
+                  onCheckedChange={(checked) => setForm((f) => ({ ...f, whatsappOptIn: Boolean(checked) }))}
+                  className="mt-0.5"
+                />
+                <span>
+                  I consent to receive a confirmation message on WhatsApp from MD&apos;s Homoeopathy Clinic. (Reply STOP anytime to opt out.)
+                </span>
+              </label>
               <Button
                 variant="hero"
                 size="lg"
