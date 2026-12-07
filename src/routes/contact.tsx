@@ -91,13 +91,7 @@ function ContactPage() {
     setSubmitting(true);
     try {
       await contactApi.create(parsed.data);
-      const msg = `Hi, I'd like to get in touch.\nName: ${parsed.data.name}\nPhone: ${parsed.data.phone}${parsed.data.email ? `\nEmail: ${parsed.data.email}` : ""}\nMessage: ${parsed.data.message}`;
-      try {
-        window.open(whatsappLink(msg), "_blank");
-      } catch (err) {
-        console.warn("Could not open WhatsApp popup:", err);
-      }
-      toast.success("Message submitted successfully! Opening WhatsApp for quick follow-up.");
+      toast.success("Message submitted successfully! Our clinic team will get back to you soon.");
       setForm({ name: "", phone: "", email: "", message: "", whatsappOptIn: false });
     } catch (error: any) {
       console.error(error);

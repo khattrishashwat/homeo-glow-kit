@@ -102,6 +102,29 @@ function PaymentPage() {
       const order = res.data;
       const razorpayOrder = (res as any).razorpayOrder;
 
+      // Zero-total order completed directly on backend without Razorpay
+      if (!razorpayOrder && order?.payment_status === "completed") {
+        toast.success("Order placed successfully!");
+        saveLastOrder({
+          id: order._id,
+          order_number: order.order_number,
+          product_name: product.name,
+          quantity: draft.quantity,
+          total: order.total ?? totals.total,
+          payment_method: "Coupon (Zero Total)",
+          payment_status: "paid",
+          consultation_mode: draft.customer!.consultation_mode,
+          name: draft.customer!.name,
+          phone: draft.customer!.phone,
+        });
+        isNavigatingRef.current = true;
+        clearDraft();
+        setDraft(null);
+        setProcessing(false);
+        navigate({ to: "/order-success" });
+        return;
+      }
+
       // Online payment via Razorpay
       const RazorpayClass = typeof window !== "undefined" ? (window as any).Razorpay : null;
       if (!RazorpayClass) {
