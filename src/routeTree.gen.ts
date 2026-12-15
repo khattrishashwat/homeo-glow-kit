@@ -16,6 +16,7 @@ import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as OrderSuccessRouteImport } from './routes/order-success'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as ClinicCheckinRouteImport } from './routes/clinic-checkin'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AppointmentRouteImport } from './routes/appointment'
 import { Route as AboutRouteImport } from './routes/about'
@@ -58,6 +59,11 @@ const ContactRoute = ContactRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClinicCheckinRoute = ClinicCheckinRouteImport.update({
+  id: '/clinic-checkin',
+  path: '/clinic-checkin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogRoute = BlogRouteImport.update({
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/appointment': typeof AppointmentRoute
   '/blog': typeof BlogRoute
   '/checkout': typeof CheckoutRoute
+  '/clinic-checkin': typeof ClinicCheckinRoute
   '/contact': typeof ContactRoute
   '/order-success': typeof OrderSuccessRoute
   '/payment': typeof PaymentRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/appointment': typeof AppointmentRoute
   '/blog': typeof BlogRoute
   '/checkout': typeof CheckoutRoute
+  '/clinic-checkin': typeof ClinicCheckinRoute
   '/contact': typeof ContactRoute
   '/order-success': typeof OrderSuccessRoute
   '/payment': typeof PaymentRoute
@@ -142,6 +150,7 @@ export interface FileRoutesById {
   '/appointment': typeof AppointmentRoute
   '/blog': typeof BlogRoute
   '/checkout': typeof CheckoutRoute
+  '/clinic-checkin': typeof ClinicCheckinRoute
   '/contact': typeof ContactRoute
   '/order-success': typeof OrderSuccessRoute
   '/payment': typeof PaymentRoute
@@ -276,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/clinic-checkin': {
+      id: '/clinic-checkin'
+      path: '/clinic-checkin'
+      fullPath: '/clinic-checkin'
+      preLoaderRoute: typeof ClinicCheckinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog': {
       id: '/blog'
       path: '/blog'
@@ -341,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppointmentRoute: AppointmentRoute,
   BlogRoute: BlogRoute,
   CheckoutRoute: CheckoutRoute,
+  ClinicCheckinRoute: ClinicCheckinRoute,
   ContactRoute: ContactRoute,
   OrderSuccessRoute: OrderSuccessRoute,
   PaymentRoute: PaymentRoute,

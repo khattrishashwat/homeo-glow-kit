@@ -395,6 +395,29 @@ export const appointmentsApi = {
     }),
 };
 
+export const clinicCheckinApi = {
+  submit: (payload: {
+    name: string;
+    phone: string;
+    age?: number;
+    gender?: string;
+    email?: string;
+    city?: string;
+    address?: string;
+    concern?: string;
+    customConcern?: string;
+    paymentMethod?: "cash" | "upi" | "offline";
+  }) =>
+    apiRequest<{
+      appointment: AppointmentBookingResponse & { customerId?: string; appointmentTime?: string };
+      patient: { _id: string; patientId: string; name: string; phone: string; age?: number; gender?: string };
+      isNewPatient: boolean;
+    }>("/api/web/appointments/qr-checkin", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
+
 export const contactApi = {
   create: (payload: ContactPayload) =>
     apiRequest<unknown>("/api/web/contacts", {
