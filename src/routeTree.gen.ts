@@ -17,6 +17,8 @@ import { Route as OrderSuccessRouteImport } from './routes/order-success'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ClinicCheckinRouteImport } from './routes/clinic-checkin'
+import { Route as DataDeletionRouteImport } from './routes/data-deletion'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy_policy'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AppointmentRouteImport } from './routes/appointment'
 import { Route as AboutRouteImport } from './routes/about'
@@ -64,6 +66,16 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const ClinicCheckinRoute = ClinicCheckinRouteImport.update({
   id: '/clinic-checkin',
   path: '/clinic-checkin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataDeletionRoute = DataDeletionRouteImport.update({
+  id: '/data-deletion',
+  path: '/data-deletion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy_policy',
+  path: '/privacy_policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogRoute = BlogRouteImport.update({
@@ -115,8 +127,10 @@ export interface FileRoutesByFullPath {
   '/checkout': typeof CheckoutRoute
   '/clinic-checkin': typeof ClinicCheckinRoute
   '/contact': typeof ContactRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/order-success': typeof OrderSuccessRoute
   '/payment': typeof PaymentRoute
+  '/privacy_policy': typeof PrivacyPolicyRoute
   '/services': typeof ServicesRoute
   '/shop': typeof ShopRoute
   '/treatments': typeof TreatmentsRoute
@@ -133,8 +147,10 @@ export interface FileRoutesByTo {
   '/checkout': typeof CheckoutRoute
   '/clinic-checkin': typeof ClinicCheckinRoute
   '/contact': typeof ContactRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/order-success': typeof OrderSuccessRoute
   '/payment': typeof PaymentRoute
+  '/privacy_policy': typeof PrivacyPolicyRoute
   '/services': typeof ServicesRoute
   '/shop': typeof ShopRoute
   '/treatments': typeof TreatmentsRoute
@@ -152,8 +168,10 @@ export interface FileRoutesById {
   '/checkout': typeof CheckoutRoute
   '/clinic-checkin': typeof ClinicCheckinRoute
   '/contact': typeof ContactRoute
+  '/data-deletion': typeof DataDeletionRoute
   '/order-success': typeof OrderSuccessRoute
   '/payment': typeof PaymentRoute
+  '/privacy_policy': typeof PrivacyPolicyRoute
   '/services': typeof ServicesRoute
   '/shop': typeof ShopRoute
   '/treatments': typeof TreatmentsRoute
@@ -170,9 +188,12 @@ export interface FileRouteTypes {
     | '/appointment'
     | '/blog'
     | '/checkout'
+    | '/clinic-checkin'
     | '/contact'
+    | '/data-deletion'
     | '/order-success'
     | '/payment'
+    | '/privacy_policy'
     | '/services'
     | '/shop'
     | '/treatments'
@@ -187,9 +208,12 @@ export interface FileRouteTypes {
     | '/appointment'
     | '/blog'
     | '/checkout'
+    | '/clinic-checkin'
     | '/contact'
+    | '/data-deletion'
     | '/order-success'
     | '/payment'
+    | '/privacy_policy'
     | '/services'
     | '/shop'
     | '/treatments'
@@ -204,9 +228,12 @@ export interface FileRouteTypes {
     | '/appointment'
     | '/blog'
     | '/checkout'
+    | '/clinic-checkin'
     | '/contact'
+    | '/data-deletion'
     | '/order-success'
     | '/payment'
+    | '/privacy_policy'
     | '/services'
     | '/shop'
     | '/treatments'
@@ -222,9 +249,12 @@ export interface RootRouteChildren {
   AppointmentRoute: typeof AppointmentRoute
   BlogRoute: typeof BlogRoute
   CheckoutRoute: typeof CheckoutRoute
+  ClinicCheckinRoute: typeof ClinicCheckinRoute
   ContactRoute: typeof ContactRoute
+  DataDeletionRoute: typeof DataDeletionRoute
   OrderSuccessRoute: typeof OrderSuccessRoute
   PaymentRoute: typeof PaymentRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   ServicesRoute: typeof ServicesRoute
   ShopRoute: typeof ShopRoute
   TreatmentsRoute: typeof TreatmentsRoute
@@ -290,6 +320,20 @@ declare module '@tanstack/react-router' {
       path: '/clinic-checkin'
       fullPath: '/clinic-checkin'
       preLoaderRoute: typeof ClinicCheckinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data-deletion': {
+      id: '/data-deletion'
+      path: '/data-deletion'
+      fullPath: '/data-deletion'
+      preLoaderRoute: typeof DataDeletionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy_policy': {
+      id: '/privacy_policy'
+      path: '/privacy_policy'
+      fullPath: '/privacy_policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog': {
@@ -359,8 +403,10 @@ const rootRouteChildren: RootRouteChildren = {
   CheckoutRoute: CheckoutRoute,
   ClinicCheckinRoute: ClinicCheckinRoute,
   ContactRoute: ContactRoute,
+  DataDeletionRoute: DataDeletionRoute,
   OrderSuccessRoute: OrderSuccessRoute,
   PaymentRoute: PaymentRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
   ServicesRoute: ServicesRoute,
   ShopRoute: ShopRoute,
   TreatmentsRoute: TreatmentsRoute,

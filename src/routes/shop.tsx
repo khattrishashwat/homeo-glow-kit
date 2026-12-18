@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Loader2, Search, Star, ShieldCheck, Sparkles, Package } from "lucide-react";
+import { Loader2, Search, Star, ShieldCheck, Sparkles, Package, ShoppingBag } from "lucide-react";
 import { Section, SectionHeader } from "@/components/site/Section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useProducts } from "@/hooks/useProducts";
+import { useCart } from "@/lib/cart-store";
 import { assetUrl, discountPercent, formatINR, productMrp, productSummary, type Product } from "@/services/api";
 import heroBg from "@/assets/hero-clinic-bg.jpg";
 
@@ -14,9 +15,12 @@ export const Route = createFileRoute("/shop")({
 });
 
 function ProductCard({ p }: { p: Product }) {
+  const { addItem, getItemQuantity } = useCart();
   const mrp = productMrp(p);
   const off = discountPercent(mrp, p.price);
   const image = assetUrl(p.image || p.gallery?.[0]?.url);
+  const inCartQty = getItemQuantity(p.slug);
+  const outOfStock = p.in_stock === false;
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl bg-card shadow-card border border-border/60 transition-all hover:-translate-y-1 hover:shadow-glow">
@@ -59,14 +63,33 @@ function ProductCard({ p }: { p: Product }) {
             </span>
           )}
         </div>
-        <div className="mt-4 flex flex-col sm:flex-row gap-2">
-          <Button asChild variant="outline" size="sm" className="flex-1">
+        <div className="mt-4 space-y-2">
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              variant="soft"
+              size="sm"
+              className="flex-1"
+              disabled={outOfStock}
+              onClick={() => addItem(p, 1)}
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              {outOfStock ? "Out of Stock" : inCartQty > 0 ? `In Cart (${inCartQty})` : "Add to Cart"}
+            </Button>
+            {outOfStock ? (
+              <Button variant="hero" size="sm" className="flex-1" disabled>
+                Buy Now
+              </Button>
+            ) : (
+              <Button asChild variant="hero" size="sm" className="flex-1">
+                <Link to="/checkout" search={{ slug: p.slug }}>Buy Now</Link>
+              </Button>
+            )}
+          </div>
+          <Button asChild variant="outline" size="sm" className="w-full">
             <Link to="/shop/$slug" params={{ slug: p.slug }}>
               View Details
             </Link>
-          </Button>
-          <Button asChild variant="hero" size="sm" className="flex-1">
-            <Link to="/checkout" search={{ slug: p.slug }}>Buy Now</Link>
           </Button>
         </div>
       </div>

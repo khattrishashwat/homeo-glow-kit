@@ -47,6 +47,8 @@ export function Footer() {
             <li><Link to="/services" className="hover:text-primary">Services</Link></li>
             <li><Link to="/appointment" className="hover:text-primary">Book Appointment</Link></li>
             <li><Link to="/contact" className="hover:text-primary">Contact</Link></li>
+            <li><Link to="/privacy_policy" className="hover:text-primary">Privacy Policy</Link></li>
+            <li><Link to="/data-deletion" className="hover:text-primary">Data Deletion</Link></li>
           </ul>
         </div>
 
@@ -69,8 +71,13 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-border py-6 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} {siteName}. All rights reserved.
+      <div className="border-t border-border py-6 px-4 text-center text-xs text-muted-foreground flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-5">
+        <span>© {new Date().getFullYear()} {siteName}. All rights reserved.</span>
+        <div className="flex items-center gap-4">
+          <Link to="/privacy_policy" className="hover:text-primary transition-colors">Privacy Policy</Link>
+          <span aria-hidden="true">•</span>
+          <Link to="/data-deletion" className="hover:text-primary transition-colors">Data Deletion</Link>
+        </div>
       </div>
     </footer>
   );

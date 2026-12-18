@@ -14,21 +14,24 @@ import {
   BookOpen,
   User,
   Tag,
-  Eye,
   Heart,
   Bookmark,
-  Send,
   Loader2,
+  Package,
+  Stethoscope,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Section } from "@/components/site/Section";
 import { useState, useEffect, useMemo } from "react";
+import { toast } from "sonner";
+import ReactMarkdown from "react-markdown";
 import { BlogComments } from "@/components/site/BlogComments";
 import { useBlogBySlug, useBlogs } from "@/hooks/useBlogs";
 import { useProducts } from "@/hooks/useProducts";
-import { formatINR } from "@/services/api";
-import { assetUrl } from "@/services/api";
+import { assetUrl, formatINR } from "@/services/api";
+import { whatsappLink } from "@/components/site/FloatingActions";
+import heroBg from "@/assets/hero-clinic-bg.jpg";
 
 const formatBlogDate = (dateStr?: string) => {
   if (!dateStr) return "";
@@ -38,6 +41,27 @@ const formatBlogDate = (dateStr?: string) => {
     return dateStr;
   }
 };
+
+function sanitizeBlogHtml(html: string): string {
+  if (!html) return "";
+  return html
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/on\w+="[^"]*"/gi, "")
+    .replace(/on\w+='[^']*'/gi, "")
+    .replace(/javascript:/gi, "")
+    .replace(/vbscript:/gi, "")
+    .replace(/data:text\/html/gi, "");
+}
+
+function toEmbedUrl(url?: string): string | undefined {
+  if (!url) return undefined;
+  const trimmed = url.trim();
+  const ytWatch = trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+  if (ytWatch?.[1]) {
+    return `https://www.youtube.com/embed/${ytWatch[1]}`;
+  }
+  return trimmed;
+}
 
 export const Route = createFileRoute("/blog_/$slug")({
   component: BlogDetailPage,
@@ -60,12 +84,14 @@ export default function BlogDetailPage() {
         content: b.content || "",
         category: typeof b.category === "object" && b.category ? b.category.name : (b.category as string) || "Health",
         author: b.author || "Homeopathy Team",
-        authorBio: b.author_bio || "Expert homeopathic physician and wellness researcher.",
+        authorBio: b.author_bio || "Experienced homeopathic physician dedicated to holistic, root-cause healing.",
         publishDate: b.published_at || b.createdAt || new Date().toISOString(),
-        featuredImage: b.featured_image ? assetUrl(b.featured_image) : "/placeholder.jpg",
-        tags: b.tags || [],
+        featuredImage: b.featured_image ? assetUrl(b.featured_image) : "",
+        featuredImageAlt: b.featured_image_alt || b.title,
+        tags: (b.tags || []).filter(Boolean),
         views: b.views || 0,
-        videoUrl: (b as any).video_url || (b as any).videoUrl || undefined,
+        readingTime: b.reading_time,
+        videoUrl: toEmbedUrl((b as any).video_url || (b as any).videoUrl),
       };
     }
     return null;
@@ -73,37 +99,54 @@ export default function BlogDetailPage() {
 
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
-  // Load saved states from localStorage
   useEffect(() => {
-    const savedBookmarks = JSON.parse(localStorage.getItem('bookmarkedPosts') || '[]');
-    const savedLikes = JSON.parse(localStorage.getItem('likedPosts') || '[]');
+    setHeroImgFailed(false);
+  }, [slug, blog?.featuredImage]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const savedBookmarks = JSON.parse(localStorage.getItem("bookmarkedPosts") || "[]");
+    const savedLikes = JSON.parse(localStorage.getItem("likedPosts") || "[]");
     setIsBookmarked(savedBookmarks.includes(slug));
     setIsLiked(savedLikes.includes(slug));
   }, [slug]);
 
   const handleBookmark = () => {
-    const savedBookmarks = JSON.parse(localStorage.getItem('bookmarkedPosts') || '[]');
-    let newBookmarks;
-    if (isBookmarked) {
-      newBookmarks = savedBookmarks.filter((s: string) => s !== slug);
-    } else {
-      newBookmarks = [...savedBookmarks, slug];
-    }
-    localStorage.setItem('bookmarkedPosts', JSON.stringify(newBookmarks));
+    const savedBookmarks = JSON.parse(localStorage.getItem("bookmarkedPosts") || "[]");
+    const newBookmarks = isBookmarked
+      ? savedBookmarks.filter((s: string) => s !== slug)
+      : [...savedBookmarks, slug];
+    localStorage.setItem("bookmarkedPosts", JSON.stringify(newBookmarks));
     setIsBookmarked(!isBookmarked);
+    toast.success(!isBookmarked ? "Article saved to bookmarks" : "Removed from bookmarks");
   };
 
   const handleLike = () => {
-    const savedLikes = JSON.parse(localStorage.getItem('likedPosts') || '[]');
-    let newLikes;
-    if (isLiked) {
-      newLikes = savedLikes.filter((s: string) => s !== slug);
-    } else {
-      newLikes = [...savedLikes, slug];
-    }
-    localStorage.setItem('likedPosts', JSON.stringify(newLikes));
+    const savedLikes = JSON.parse(localStorage.getItem("likedPosts") || "[]");
+    const newLikes = isLiked ? savedLikes.filter((s: string) => s !== slug) : [...savedLikes, slug];
+    localStorage.setItem("likedPosts", JSON.stringify(newLikes));
     setIsLiked(!isLiked);
+  };
+
+  const handleNativeShare = async () => {
+    if (typeof window === "undefined") return;
+    const url = window.location.href;
+    if (navigator.share && blog) {
+      try {
+        await navigator.share({ title: blog.title, text: blog.excerpt, url });
+        return;
+      } catch {
+        // Fallback to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Article link copied to clipboard");
+    } catch {
+      toast.info("Share this page URL from your browser address bar");
+    }
   };
 
   const allOtherBlogs = useMemo(() => {
@@ -114,7 +157,7 @@ export default function BlogDetailPage() {
         title: b.title,
         excerpt: b.excerpt,
         category: typeof b.category === "object" && b.category ? b.category.name : (b.category as string) || "Health",
-        featuredImage: b.featured_image ? assetUrl(b.featured_image) : "/placeholder.jpg",
+        featuredImage: b.featured_image ? assetUrl(b.featured_image) : "",
         publishDate: b.published_at || b.createdAt || new Date().toISOString(),
       }));
   }, [allBlogsResponse, slug]);
@@ -141,7 +184,7 @@ export default function BlogDetailPage() {
 
   if (isLoading && !blog) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background px-4 py-24 text-center">
+      <div className="min-h-[60vh] flex items-center justify-center bg-background px-4 py-24 text-center">
         <div className="flex items-center gap-2 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin text-primary" /> Loading article...
         </div>
@@ -151,24 +194,24 @@ export default function BlogDetailPage() {
 
   if (!blog) {
     return (
-      <div className="min-h-screen bg-background px-4 py-24 text-center">
-        <div className="mx-auto max-w-md">
-          <div className="mb-6 text-6xl">🔍</div>
-          <h1 className="font-display text-3xl font-bold text-destructive">
+      <div className="min-h-[60vh] bg-background px-4 py-24 text-center">
+        <div className="mx-auto max-w-md rounded-3xl border border-border bg-card p-8 shadow-card">
+          <BookOpen className="mx-auto h-12 w-12 text-primary/70 mb-4" />
+          <h1 className="font-display text-3xl font-bold text-foreground">
             Blog Post Not Found
           </h1>
-          <p className="mt-4 text-muted-foreground">
+          <p className="mt-3 text-sm text-muted-foreground">
             The article you are looking for does not exist or has been moved.
           </p>
-          <Button asChild className="mt-6 rounded-full px-8">
+          <Button asChild variant="hero" className="mt-6 rounded-full px-8">
             <Link to="/blog">Back to Blog</Link>
           </Button>
         </div>
       </div>
     );
   }
-  const shareUrl =
-    typeof window !== "undefined" ? window.location.href : `/blog/${blog.slug}`;
+
+  const shareUrl = typeof window !== "undefined" ? window.location.href : `/blog/${blog.slug}`;
   const shareText = encodeURIComponent(blog.title);
   const encodedUrl = encodeURIComponent(shareUrl);
 
@@ -199,8 +242,9 @@ export default function BlogDetailPage() {
     },
   ];
 
-  // Calculate estimated reading time in minutes
-  const readingTime = Math.ceil(blog.content.split(/\s+/).length / 200);
+  const plainWordCount = blog.content.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean).length;
+  const readingTime = blog.readingTime || Math.max(1, Math.ceil(plainWordCount / 200));
+  const hasHtmlContent = /<[a-z][\s\S]*>/i.test(blog.content);
 
   return (
     <>
@@ -209,354 +253,443 @@ export default function BlogDetailPage() {
         <meta name="description" content={blog.excerpt} />
         <meta property="og:title" content={blog.title} />
         <meta property="og:description" content={blog.excerpt} />
-        <meta property="og:image" content={blog.featuredImage} />
+        {blog.featuredImage && <meta property="og:image" content={blog.featuredImage} />}
         <meta property="og:type" content="article" />
         <meta name="twitter:card" content="summary_large_image" />
       </Helmet>
 
       <article className="bg-background">
-        {/* Enhanced Header with Gradient - Fixed Spacing */}
-        <header className="relative overflow-visible bg-gradient-to-br from-primary/5 via-primary/10 to-secondary/5 pb-8 md:pb-12">
-          <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-5" />
-          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+        {/* Hero Header */}
+        <header className="relative overflow-hidden border-b border-border/60">
+          <div
+            className="absolute inset-0 bg-cover bg-bottom bg-no-repeat"
+            style={{ backgroundImage: `url(${heroBg})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/92 via-background/85 to-background" />
+
+          <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 pb-10 md:pt-12 md:pb-12">
             {/* Breadcrumb */}
-            <nav aria-label="Breadcrumb" className="mb-4">
-              <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+            <nav aria-label="Breadcrumb" className="mb-5">
+              <ol className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
                 <li>
-                  <Link to="/" className="transition hover:text-primary">
-                    Home
-                  </Link>
+                  <Link to="/" className="transition hover:text-primary">Home</Link>
                 </li>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden />
                 <li>
-                  <Link to="/blog" className="transition hover:text-primary">
-                    Blog
-                  </Link>
+                  <Link to="/blog" className="transition hover:text-primary">Blog</Link>
                 </li>
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-                <li className="font-medium text-foreground line-clamp-1" aria-current="page">
+                <li className="font-medium text-foreground line-clamp-1 max-w-xs sm:max-w-md" aria-current="page">
                   {blog.title}
                 </li>
               </ol>
             </nav>
 
-            <Link
-              to="/blog"
-              className="inline-flex items-center gap-2 text-sm font-medium text-primary transition hover:gap-3 hover:underline"
-            >
-              <ArrowLeft className="h-4 w-4" /> Back to Blog
-            </Link>
-
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Badge variant="secondary" className="px-4 py-1.5 text-sm">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Badge className="rounded-full bg-leaf-soft text-primary hover:bg-leaf-soft px-3.5 py-1 text-xs font-semibold border border-primary/15">
                 {blog.category}
               </Badge>
-              <Badge variant="outline" className="px-4 py-1.5 text-sm">
-                <Clock className="mr-1.5 h-3.5 w-3.5" />
+              <Badge variant="outline" className="rounded-full px-3.5 py-1 text-xs bg-card/80">
+                <Clock className="mr-1.5 h-3.5 w-3.5 text-primary" />
                 {readingTime} min read
               </Badge>
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground px-2">
+                <Calendar className="h-3.5 w-3.5 text-primary" />
+                {formatBlogDate(blog.publishDate)}
+              </span>
             </div>
 
-            <h1 className="mt-4 font-display text-3xl md:text-5xl lg:text-6xl font-bold leading-tight text-balance">
+            <h1 className="mt-4 font-display text-3xl sm:text-4xl md:text-5xl font-bold leading-[1.15] text-foreground text-balance">
               {blog.title}
             </h1>
 
-            <div className="mt-6 flex flex-wrap items-center gap-6 text-sm text-muted-foreground">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border/60 pt-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <User className="h-5 w-5" />
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-base shadow-soft">
+                  {blog.author.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <span className="block font-medium text-foreground">By {blog.author}</span>
-                  <span className="text-xs">Author</span>
+                  <span className="block text-sm font-semibold text-foreground">{blog.author}</span>
+                  <span className="text-xs text-muted-foreground">MD&apos;s Homoeopathy Medical Team</span>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
-                <span>{formatBlogDate(blog.publishDate)}</span>
-              </div>
-            </div>
 
-            {/* Interaction Buttons */}
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleLike}
-                className={`gap-2 rounded-full ${isLiked ? 'border-red-500 bg-red-50 text-red-500 hover:bg-red-100' : ''}`}
-              >
-                <Heart className={`h-4 w-4 ${isLiked ? 'fill-red-500' : ''}`} />
-                {isLiked ? 'Liked' : 'Like'}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleBookmark}
-                className={`gap-2 rounded-full ${isBookmarked ? 'border-primary bg-primary/10 text-primary' : ''}`}
-              >
-                <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-primary' : ''}`} />
-                {isBookmarked ? 'Saved' : 'Save'}
-              </Button>
-              <Button variant="outline" size="sm" className="gap-2 rounded-full">
-                <Send className="h-4 w-4" />
-                Share
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleLike}
+                  className={`gap-1.5 rounded-full bg-card ${
+                    isLiked ? "border-red-500 bg-red-50 text-red-600 hover:bg-red-100" : ""
+                  }`}
+                >
+                  <Heart className={`h-4 w-4 ${isLiked ? "fill-red-500 text-red-500" : ""}`} />
+                  {isLiked ? "Liked" : "Like"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleBookmark}
+                  className={`gap-1.5 rounded-full bg-card ${
+                    isBookmarked ? "border-primary bg-leaf-soft text-primary" : ""
+                  }`}
+                >
+                  <Bookmark className={`h-4 w-4 ${isBookmarked ? "fill-primary" : ""}`} />
+                  {isBookmarked ? "Saved" : "Save"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleNativeShare}
+                  className="gap-1.5 rounded-full bg-card"
+                >
+                  <Share2 className="h-4 w-4" />
+                  Share
+                </Button>
+              </div>
             </div>
           </div>
         </header>
 
-        {/* Featured Image & Article Summary - Fixed Spacing */}
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 md:pt-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
-            {/* Article Summary - Left Side */}
-            <div className="flex items-center">
-              <div className="w-full rounded-2xl border-l-4 border-primary bg-primary/5 p-6 h-full flex flex-col justify-center">
-                <div className="flex items-start gap-3">
-                  <BookOpen className="mt-1 h-5 w-5 flex-shrink-0 text-primary" />
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                      Article Summary
+        {/* Featured Image */}
+        {blog.featuredImage && !heroImgFailed && (
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-8">
+            <div className="overflow-hidden rounded-3xl border border-border bg-leaf-soft shadow-card">
+              <img
+                src={blog.featuredImage}
+                alt={blog.featuredImageAlt}
+                onError={() => setHeroImgFailed(true)}
+                className="w-full max-h-[480px] aspect-[16/9] object-cover"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Main Editorial Content + Sidebar */}
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 md:py-12">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+            {/* Left Main Article Column */}
+            <div className="min-w-0 space-y-8">
+              <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 md:p-10 shadow-card">
+                {/* Summary / Key Takeaway */}
+                {blog.excerpt && (
+                  <div className="mb-8 rounded-2xl border-l-4 border-primary bg-leaf-soft/70 p-5 sm:p-6">
+                    <div className="flex items-start gap-3">
+                      <BookOpen className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                      <div>
+                        <span className="text-xs font-bold uppercase tracking-wider text-primary">
+                          Article Summary
+                        </span>
+                        <p className="mt-1.5 text-base sm:text-lg leading-relaxed text-foreground/90 font-medium">
+                          {blog.excerpt}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Optional embedded video */}
+                {blog.videoUrl && (
+                  <div className="mb-8 overflow-hidden rounded-2xl border border-border shadow-soft">
+                    <div className="aspect-video">
+                      <iframe
+                        src={blog.videoUrl}
+                        title={`${blog.title} video`}
+                        className="h-full w-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Formatted Article Body (supports both HTML and Markdown/Plain Text) */}
+                {hasHtmlContent ? (
+                  <div
+                    className="blog-prose"
+                    dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(blog.content) }}
+                  />
+                ) : (
+                  <div className="blog-prose">
+                    <ReactMarkdown>{blog.content}</ReactMarkdown>
+                  </div>
+                )}
+
+                {/* Tags */}
+                {blog.tags.length > 0 && (
+                  <div className="mt-10 pt-6 border-t border-border flex flex-wrap items-center gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground mr-1">
+                      <Tag className="h-3.5 w-3.5" /> Tags:
                     </span>
-                    <p className="mt-1 text-lg leading-relaxed text-foreground/90">
-                      {blog.excerpt}
-                    </p>
+                    {blog.tags.map((tag) => (
+                      <Badge key={tag} variant="outline" className="rounded-full px-3 py-1 text-xs">
+                        #{tag}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Share Section */}
+              <div className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-leaf-soft text-primary">
+                      <Share2 className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <div className="font-semibold text-sm text-foreground">Found this helpful?</div>
+                      <div className="text-xs text-muted-foreground">Share this health guide with family &amp; friends</div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {shareLinks.map(({ icon: Icon, label, href, color }) => (
+                      <a
+                        key={label}
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Share on ${label}`}
+                        className={`grid h-10 w-10 place-items-center rounded-full border border-border bg-background text-muted-foreground transition-all hover:scale-105 ${color}`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </a>
+                    ))}
                   </div>
                 </div>
               </div>
+
+              {/* Author Bio */}
+              <div className="rounded-3xl border border-border bg-card p-6 shadow-soft">
+                <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-leaf-soft text-xl font-bold text-primary">
+                    {blog.author.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-xs font-semibold uppercase tracking-wide text-primary">Written By</div>
+                    <h3 className="font-display text-lg font-bold text-foreground">{blog.author}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{blog.authorBio}</p>
+                  </div>
+                  <Button asChild variant="outline" size="sm" className="rounded-full shrink-0">
+                    <Link to="/appointment">Consult Doctor</Link>
+                  </Button>
+                </div>
+              </div>
+
+              {/* Previous / Next navigation */}
+              {(prev || next) && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {prev ? (
+                    <Link
+                      to="/blog/$slug"
+                      params={{ slug: prev.slug }}
+                      className="group flex flex-col rounded-2xl border border-border bg-card p-5 shadow-soft transition-all hover:shadow-card hover:-translate-y-0.5"
+                    >
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                        <ArrowLeft className="h-3.5 w-3.5" /> Previous Article
+                      </span>
+                      <span className="mt-2 font-semibold leading-snug group-hover:text-primary line-clamp-2">
+                        {prev.title}
+                      </span>
+                      <span className="mt-1 text-xs text-muted-foreground">
+                        {formatBlogDate(prev.publishDate)}
+                      </span>
+                    </Link>
+                  ) : (
+                    <span className="hidden sm:block" />
+                  )}
+                  {next && (
+                    <Link
+                      to="/blog/$slug"
+                      params={{ slug: next.slug }}
+                      className="group flex flex-col items-end rounded-2xl border border-border bg-card p-5 text-right shadow-soft transition-all hover:shadow-card hover:-translate-y-0.5"
+                    >
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                        Next Article <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="mt-2 font-semibold leading-snug group-hover:text-primary line-clamp-2">
+                        {next.title}
+                      </span>
+                      <span className="mt-1 text-xs text-muted-foreground">
+                        {formatBlogDate(next.publishDate)}
+                      </span>
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              {/* Comments */}
+              <BlogComments blogSlug={blog.slug} />
             </div>
 
-            {/* Featured Image - Right Side */}
-            <div className="relative overflow-hidden rounded-2xl shadow-2xl">
-              <img
-                src={blog.featuredImage}
-                alt={blog.title}
-                className="aspect-[16/9] w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-            </div>
+            {/* Right Sticky Sidebar */}
+            <aside className="space-y-6 lg:sticky lg:top-24">
+              {/* Consultation Card */}
+              <div className="rounded-3xl border border-primary/20 bg-gradient-to-br from-leaf-soft/90 to-card p-6 shadow-soft space-y-4">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+                  <Stethoscope className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-display text-xl font-bold text-foreground">
+                    Need Personalized Advice?
+                  </h3>
+                  <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed">
+                    Speak directly with our homeopathic doctors for root-cause treatment tailored to your symptoms.
+                  </p>
+                </div>
+                <div className="space-y-2.5">
+                  <Button asChild variant="hero" className="w-full rounded-full">
+                    <Link to="/appointment">Book Consultation</Link>
+                  </Button>
+                  <Button asChild variant="outline" className="w-full rounded-full bg-card">
+                    <a
+                      href={whatsappLink(`Hi, I read "${blog.title}" and have a health question.`)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <MessageCircle className="h-4 w-4 text-whatsapp" /> Chat on WhatsApp
+                    </a>
+                  </Button>
+                </div>
+              </div>
+
+              {/* Recommended Remedies */}
+              {remedies.length > 0 && (
+                <div className="rounded-3xl border border-border bg-card p-6 shadow-soft space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-display text-lg font-bold text-foreground">Recommended Kits</h3>
+                    <Link to="/shop" className="text-xs font-semibold text-primary hover:underline">
+                      View Shop
+                    </Link>
+                  </div>
+                  <div className="space-y-3">
+                    {remedies.slice(0, 3).map((item) => {
+                      const img = item.image ? assetUrl(item.image) : "";
+                      return (
+                        <Link
+                          key={item._id || item.slug}
+                          to="/shop/$slug"
+                          params={{ slug: item.slug }}
+                          className="group flex items-center gap-3 rounded-2xl border border-border/70 p-2.5 transition hover:border-primary/40 hover:bg-leaf-soft/40"
+                        >
+                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-leaf-soft grid place-items-center">
+                            {img ? (
+                              <img src={img} alt={item.name} className="h-full w-full object-cover" />
+                            ) : (
+                              <Package className="h-5 w-5 text-primary/60" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-semibold text-foreground group-hover:text-primary line-clamp-1">
+                              {item.name}
+                            </div>
+                            <div className="text-xs font-bold text-primary mt-0.5">{formatINR(item.price)}</div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <Link
+                to="/blog"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline px-2"
+              >
+                <ArrowLeft className="h-4 w-4" /> Back to all articles
+              </Link>
+            </aside>
           </div>
         </div>
 
-        {/* Content Section - Fixed Spacing */}
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-          {/* Tags Section */}
-          <div className="mb-8 flex flex-wrap gap-2">
-            <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-              <Tag className="h-4 w-4" /> Tags:
-            </span>
-            {blog.tags.map((tag) => (
-              <Badge key={tag} variant="outline" className="px-3 py-1">
-                #{tag}
-              </Badge>
-            ))}
-          </div>
-
-          {/* Optional embedded video */}
-          {blog.videoUrl && (
-            <div className="mb-10 overflow-hidden rounded-2xl shadow-xl">
-              <div className="aspect-video">
-                <iframe
-                  src={blog.videoUrl}
-                  title={`${blog.title} video`}
-                  className="h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Article Content */}
-          <div
-            className="prose prose-lg max-w-none 
-              prose-headings:font-display prose-headings:text-foreground 
-              prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl
-              prose-p:text-foreground/80 prose-p:leading-relaxed
-              prose-li:text-foreground/80 prose-a:text-primary prose-a:no-underline hover:prose-a:underline
-              prose-strong:text-foreground prose-strong:font-semibold
-              prose-blockquote:border-l-primary prose-blockquote:bg-primary/5 prose-blockquote:px-6 prose-blockquote:py-3 prose-blockquote:not-italic
-              prose-img:rounded-xl prose-img:shadow-lg
-              prose-ul:list-disc prose-ol:list-decimal
-              prose-li:marker:text-primary"
-            dangerouslySetInnerHTML={{ __html: blog.content }}
-          />
-
-          {/* Share Section */}
-          <div className="mt-12 rounded-2xl bg-gradient-to-r from-primary/5 to-secondary/5 p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <Share2 className="h-5 w-5 text-primary" />
-                <span className="font-semibold">Share this article</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {shareLinks.map(({ icon: Icon, label, href, color }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`Share on ${label}`}
-                    className={`grid h-10 w-10 place-items-center rounded-full bg-background text-muted-foreground shadow-sm transition-all hover:scale-110 hover:shadow-md ${color}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Author Bio */}
-          <div className="mt-12 rounded-2xl bg-card p-6 shadow-md">
-            <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-              <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-2xl font-bold text-primary">
-                {blog.author.charAt(0)}
-              </div>
-              <div className="flex-1">
-                <h3 className="font-semibold">{blog.author}</h3>
-                <p className="text-sm text-muted-foreground">
-                  Health & Wellness Writer at MD's Homoeopathy
-                </p>
-                <p className="mt-1 text-sm text-foreground/70">
-                  Passionate about natural healing and holistic wellness.
-                </p>
-              </div>
-              <Button variant="outline" size="sm" className="rounded-full">
-                Follow
-              </Button>
-            </div>
-          </div>
-
-          {/* Previous / Next navigation */}
-          {(prev || next) && (
-            <div className="mt-12 grid gap-4 border-t border-border/60 pt-8 sm:grid-cols-2">
-              {prev ? (
-                <Link
-                  to="/blog/$slug"
-                  params={{ slug: prev.slug }}
-                  className="group flex flex-col rounded-2xl bg-card p-6 shadow-sm transition-all hover:shadow-lg hover:-translate-y-0.5"
-                >
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                    <ArrowLeft className="h-3.5 w-3.5" /> Previous Article
-                  </span>
-                  <span className="mt-2 font-semibold leading-snug group-hover:text-primary line-clamp-2">
-                    {prev.title}
-                  </span>
-                  <span className="mt-1 text-xs text-muted-foreground">
-                    {formatBlogDate(prev.publishDate)}
-                  </span>
-                </Link>
-              ) : (
-                <span className="hidden sm:block" />
-              )}
-              {next && (
-                <Link
-                  to="/blog/$slug"
-                  params={{ slug: next.slug }}
-                  className="group flex flex-col items-end rounded-2xl bg-card p-6 text-right shadow-sm transition-all hover:shadow-lg hover:-translate-y-0.5"
-                >
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                    Next Article <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="mt-2 font-semibold leading-snug group-hover:text-primary line-clamp-2">
-                    {next.title}
-                  </span>
-                  <span className="mt-1 text-xs text-muted-foreground">
-                    {formatBlogDate(next.publishDate)}
-                  </span>
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Comments */}
-        <Section className="pt-0 pb-4">
-          <div className="mx-auto max-w-3xl">
-            <BlogComments blogSlug={blog.slug} />
-          </div>
-        </Section>
-
-
-
-        {/* Related Articles - Fixed Spacing */}
+        {/* Related Articles */}
         {related.length > 0 && (
-          <Section className="bg-gradient-to-b from-leaf-soft/30 to-background py-16 md:py-20">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl md:text-3xl font-bold">
-                  Related Articles
-                </h2>
+          <Section className="bg-gradient-to-b from-leaf-soft/30 to-background py-14 md:py-16">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-display text-2xl md:text-3xl font-bold">Related Articles</h2>
+              <Link
+                to="/blog"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                View all <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              {related.map((post) => (
                 <Link
-                  to="/blog"
-                  className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                  key={post.slug}
+                  to="/blog/$slug"
+                  params={{ slug: post.slug }}
+                  className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-soft transition-all hover:-translate-y-1 hover:shadow-card"
                 >
-                  View all <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-              <div className="mt-8 grid gap-6 md:grid-cols-3">
-                {related.map((post) => (
-                  <Link
-                    key={post.slug}
-                    to="/blog/$slug"
-                    params={{ slug: post.slug }}
-                    className="group flex flex-col overflow-hidden rounded-2xl bg-card shadow-sm transition-all hover:-translate-y-1 hover:shadow-xl"
-                  >
-                    <div className="aspect-[16/10] overflow-hidden">
+                  <div className="aspect-[16/10] overflow-hidden bg-leaf-soft flex items-center justify-center">
+                    {post.featuredImage ? (
                       <img
                         src={post.featuredImage}
                         alt={post.title}
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
+                    ) : (
+                      <BookOpen className="h-10 w-10 text-primary/50" />
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col p-5">
+                    <Badge variant="secondary" className="self-start text-xs bg-leaf-soft text-primary">
+                      {post.category}
+                    </Badge>
+                    <h3 className="mt-2.5 font-display text-lg font-bold leading-snug group-hover:text-primary line-clamp-2">
+                      {post.title}
+                    </h3>
+                    <p className="mt-1.5 flex-1 line-clamp-2 text-sm text-muted-foreground">
+                      {post.excerpt}
+                    </p>
+                    <div className="mt-4 flex items-center justify-between pt-3 border-t border-border/60">
+                      <span className="text-xs text-muted-foreground">{formatBlogDate(post.publishDate)}</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                        Read more <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
                     </div>
-                    <div className="flex flex-1 flex-col p-5">
-                      <Badge variant="secondary" className="self-start text-xs">
-                        {post.category}
-                      </Badge>
-                      <h3 className="mt-2 font-semibold leading-snug group-hover:text-primary line-clamp-2">
-                        {post.title}
-                      </h3>
-                      <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                        {post.excerpt}
-                      </p>
-                      <div className="mt-3 flex items-center justify-between">
-                        <span className="text-xs text-muted-foreground">
-                          {formatBlogDate(post.publishDate)}
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                          Read more <ArrowRight className="h-3 w-3" />
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+                  </div>
+                </Link>
+              ))}
             </div>
           </Section>
         )}
 
-        {/* Enhanced CTA - Fixed Spacing */}
-        <Section className="py-16 md:py-20">
-          <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary via-primary/90 to-secondary p-10 md:p-16 text-center shadow-2xl">
-            <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
-            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
-            <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
-            
+        {/* Bottom CTA */}
+        <Section className="py-14 md:py-16">
+          <div className="relative overflow-hidden rounded-[2.5rem] bg-gradient-to-br from-primary via-primary/95 to-secondary p-8 sm:p-12 md:p-16 text-center shadow-2xl">
+            <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
+            <div className="absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
+
             <div className="relative">
-              <Badge variant="secondary" className="mb-4 bg-white/20 text-white">
+              <Badge className="mb-4 bg-white/20 text-white hover:bg-white/20 border-0">
                 Get Started Today
               </Badge>
-              <h2 className="font-display text-2xl md:text-4xl lg:text-5xl font-bold text-white">
+              <h2 className="font-display text-2xl md:text-4xl font-bold text-white">
                 Ready to start your healing journey?
               </h2>
-              <p className="mx-auto mt-3 max-w-xl text-white/90">
+              <p className="mx-auto mt-3 max-w-xl text-white/90 text-sm sm:text-base">
                 Book a consultation with our experienced homeopathic doctors and take the first step towards natural wellness.
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-4">
-                <Button asChild size="lg" className="rounded-full bg-white text-primary hover:bg-white/90 hover:scale-105 transition-transform">
+                <Button
+                  asChild
+                  size="lg"
+                  className="rounded-full bg-white text-primary hover:bg-white/90 hover:scale-105 transition-transform"
+                >
                   <Link to="/appointment">Book Appointment</Link>
                 </Button>
-                <Button asChild size="lg" variant="outline" className="rounded-full border-white/30 bg-white/10 text-white hover:bg-white/20">
+                <Button
+                  asChild
+                  size="lg"
+                  variant="outline"
+                  className="rounded-full border-white/30 bg-white/10 text-white hover:bg-white/20"
+                >
                   <Link to="/contact">Contact Us</Link>
                 </Button>
               </div>

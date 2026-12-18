@@ -35,7 +35,7 @@ export default function BlogPage() {
       title: b.title,
       excerpt: b.excerpt,
       category: typeof b.category === "object" && b.category ? b.category.name : (b.category as string) || "General",
-      featuredImage: b.featured_image ? assetUrl(b.featured_image) : "/placeholder.jpg",
+      featuredImage: b.featured_image ? assetUrl(b.featured_image) : "",
       publishDate: b.published_at || b.createdAt || new Date().toISOString(),
       readingTime: b.reading_time || 5,
     }));
@@ -157,14 +157,18 @@ export default function BlogPage() {
                 <Link
                   to="/blog/$slug"
                   params={{ slug: blog.slug }}
-                  className="relative block aspect-[16/10] overflow-hidden bg-leaf-soft"
+                  className="relative flex aspect-[16/10] items-center justify-center overflow-hidden bg-leaf-soft"
                 >
-                  <img
-                    src={blog.featuredImage}
-                    alt={blog.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
+                  {blog.featuredImage ? (
+                    <img
+                      src={blog.featuredImage}
+                      alt={blog.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <BookOpen className="h-10 w-10 text-primary/50" />
+                  )}
                   <span className="absolute left-4 top-4 rounded-full bg-card/90 px-3 py-1 text-xs font-semibold text-primary shadow-soft backdrop-blur">
                     {blog.category}
                   </span>

@@ -12,12 +12,13 @@ import {
   Calendar, MessageCircle, ShieldCheck, Award, Users, Globe, Sparkles, Leaf, User,
   HeartPulse, Activity, Brain, Flower2, Scissors, Stethoscope,
   ClipboardList, Microscope, Pill, Repeat, ArrowRight, CheckCircle2, ChevronDown, Phone,
-  MapPin, X, ImageIcon, Star, Package
+  MapPin, X, ImageIcon, Star, Package, ShoppingBag
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "@/hooks/useProducts";
 import { useBlogs } from "@/hooks/useBlogs";
+import { useCart } from "@/lib/cart-store";
 import { assetUrl, formatINR, productMrp, productSummary, faqsApi } from "@/services/api";
 import { conditions } from "@/data/conditions";
 import { FeaturedProducts } from "@/components/site/FeaturedProducts";
@@ -87,6 +88,7 @@ const getPlainTextExcerpt = (html: string, maxLength: number = 120): string => {
 };
 
 function HomePage() {
+  const { addItem, getItemQuantity } = useCart();
   const { data: recResponse, isLoading: loadingRec } = useProducts({ recommended: true, limit: 8 });
   const { data: allProductsResponse, isLoading: loadingAll } = useProducts({ limit: 8 });
   const recProducts = recResponse?.data || [];
@@ -404,11 +406,22 @@ function HomePage() {
                             )}
                           </div>
                           <div className="mt-5 flex flex-wrap gap-2">
-                            <Button asChild variant="hero" className="rounded-full">
-                              <Link to="/shop/$slug" params={{ slug: p.slug }}>View Product</Link>
+                            <Button
+                              type="button"
+                              variant="hero"
+                              className="rounded-full"
+                              disabled={p.in_stock === false}
+                              onClick={() => addItem(p, 1)}
+                            >
+                              <ShoppingBag className="h-4 w-4" />
+                              {p.in_stock === false
+                                ? "Out of Stock"
+                                : getItemQuantity(p.slug) > 0
+                                  ? `In Cart (${getItemQuantity(p.slug)})`
+                                  : "Add to Cart"}
                             </Button>
                             <Button asChild variant="outline" className="rounded-full">
-                              <Link to="/appointment">Consult First</Link>
+                              <Link to="/shop/$slug" params={{ slug: p.slug }}>View Product</Link>
                             </Button>
                           </div>
                         </div>

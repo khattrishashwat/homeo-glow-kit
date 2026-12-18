@@ -3,6 +3,8 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { FloatingWhatsapp, StickyMobileBar } from "@/components/site/FloatingActions";
 import { FaqChatbot } from "@/components/site/FaqChatbot";
+import { CartDrawer } from "@/components/site/CartDrawer";
+import { CartProvider } from "@/lib/cart-store";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -27,7 +29,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   return (
-    <>
+    <CartProvider>
       <Header />
       <main className="pb-24 md:pb-0">
         <Outlet />
@@ -36,7 +38,8 @@ function RootComponent() {
       {/* <FloatingWhatsapp /> */}
       <FaqChatbot />
       <StickyMobileBar />
+      <CartDrawer />
       <Toaster position="top-center" richColors />
-    </>
+    </CartProvider>
   );
 }

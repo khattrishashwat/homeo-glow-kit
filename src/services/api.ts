@@ -245,6 +245,9 @@ export type CouponValidationResult = {
   discountType: "PERCENTAGE" | "FIXED";
   discountValue: number;
   discountAmount: number;
+  eligibleSubtotal?: number;
+  isProductSpecific?: boolean;
+  applicableProducts?: Array<{ _id: string; name: string; slug: string }>;
   subtotal: number;
   finalAmount: number;
   usageCount: number;

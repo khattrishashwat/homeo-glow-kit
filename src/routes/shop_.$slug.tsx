@@ -21,11 +21,13 @@ import {
   Info,
   Compass,
   Sparkles,
+  ShoppingBag,
 } from "lucide-react";
 import { Section } from "@/components/site/Section";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useProductBySlug, useProducts } from "@/hooks/useProducts";
+import { useCart } from "@/lib/cart-store";
 import { assetUrl, discountPercent, formatINR, productMrp } from "@/services/api";
 import { whatsappLink } from "@/components/site/FloatingActions";
 import { ProductReviews } from "@/components/site/ProductReviews";
@@ -395,6 +397,7 @@ function ProductDetailPage() {
   const { slug } = Route.useParams();
   const { data, isLoading, error } = useProductBySlug(slug);
   const { data: relatedData } = useProducts({ limit: 6 });
+  const { addItem, getItemQuantity } = useCart();
   const [qty, setQty] = useState(1);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [wishlist, setWishlist] = useState(false);
@@ -626,11 +629,32 @@ function ProductDetailPage() {
               </div>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                <Button asChild variant="hero" size="lg" className="w-full" disabled={!p.in_stock}>
-                  <Link to="/checkout" search={{ slug: p.slug, qty }}>
-                    Buy Now
-                  </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full"
+                  disabled={!p.in_stock}
+                  onClick={() => addItem(p, qty)}
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  {!p.in_stock
+                    ? "Out of Stock"
+                    : getItemQuantity(p.slug) > 0
+                      ? `Add More (${getItemQuantity(p.slug)} in cart)`
+                      : "Add to Cart"}
                 </Button>
+                {p.in_stock ? (
+                  <Button asChild variant="hero" size="lg" className="w-full">
+                    <Link to="/checkout" search={{ slug: p.slug, qty }}>
+                      Buy Now
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button variant="hero" size="lg" className="w-full" disabled>
+                    Buy Now
+                  </Button>
+                )}
               </div>
 
               <div className="mt-4 flex flex-wrap gap-3">
