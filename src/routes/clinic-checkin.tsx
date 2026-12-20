@@ -5,6 +5,7 @@ import { CheckCircle2, Clock, Loader2, QrCode, ShieldCheck, Stethoscope, UserChe
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { clinicCheckinApi } from "@/services/api";
 
 export const Route = createFileRoute("/clinic-checkin")({
@@ -54,6 +55,7 @@ function ClinicCheckinPage() {
     concern: "General Consultation",
     customConcern: "",
     paymentMethod: "cash" as "cash" | "upi",
+    whatsappOptIn: true,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<{
@@ -96,6 +98,7 @@ function ClinicCheckinPage() {
         concern: form.concern,
         customConcern: form.concern === "Other" ? form.customConcern.trim() : undefined,
         paymentMethod: form.paymentMethod,
+        whatsappOptIn: form.whatsappOptIn,
       });
 
       const payload = res?.data;
@@ -189,6 +192,7 @@ function ClinicCheckinPage() {
                   concern: "General Consultation",
                   customConcern: "",
                   paymentMethod: "cash",
+                  whatsappOptIn: true,
                 });
               }}
             >
@@ -325,6 +329,17 @@ function ClinicCheckinPage() {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="flex items-start gap-2.5 pt-1">
+              <Checkbox
+                id="checkin-wa-optin"
+                checked={form.whatsappOptIn}
+                onCheckedChange={(v) => setForm({ ...form, whatsappOptIn: Boolean(v) })}
+              />
+              <label htmlFor="checkin-wa-optin" className="text-xs text-muted-foreground leading-relaxed cursor-pointer">
+                Send my <strong className="text-foreground">MD&apos;s Homoeopathy Patient ID</strong> and clinic updates on WhatsApp. (Reply STOP anytime to opt out.)
+              </label>
             </div>
 
             <Button type="submit" className="w-full h-11 text-sm font-semibold" disabled={isSubmitting}>

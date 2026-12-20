@@ -410,6 +410,7 @@ export const clinicCheckinApi = {
     concern?: string;
     customConcern?: string;
     paymentMethod?: "cash" | "upi" | "offline";
+    whatsappOptIn?: boolean;
   }) =>
     apiRequest<{
       appointment: AppointmentBookingResponse & { customerId?: string; appointmentTime?: string };
